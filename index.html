@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор НДС - Россильбер</title>
+    <style>
+        :root {
+            --primary-color: #004b87;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #dddddd;
+            --text-muted: #666666;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .calculator-card {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .logo-container {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .company-name {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--primary-color);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin: 0;
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 25px;
+            font-size: 20px;
+            color: #555;
+            text-align: center;
+            font-weight: normal;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 25px;
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            font-weight: normal;
+            margin: 0;
+        }
+
+        .radio-option input {
+            margin-right: 10px;
+            cursor: pointer;
+        }
+
+        .results {
+            background-color: #eaf2f8;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .result-row.total {
+            margin-bottom: 0;
+            font-weight: bold;
+            font-size: 18px;
+            padding-top: 10px;
+            border-top: 1px solid #cce0f0;
+        }
+
+        .words-result {
+            margin-top: 15px;
+            font-size: 14px;
+            font-style: italic;
+            color: var(--text-muted);
+            line-height: 1.4;
+            background: #fff;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px dashed #cce0f0;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .btn:hover {
+            background-color: #003666;
+        }
+
+        .btn-secondary {
+            background-color: #f0f0f0;
+            color: var(--text-color);
+            border: 1px solid #ccc;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e4e4e4;
+        }
+
+        .toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 4px;
+            padding: 12px;
+            position: fixed;
+            z-index: 1;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 14px;
+        }
+
+        .toast.show {
+            visibility: visible;
+            animation: fadein 0.5s, fadeout 0.5s 2.5s;
+        }
+
+        @keyframes fadein {
+            from {bottom: 0; opacity: 0;}
+            to {bottom: 30px; opacity: 1;}
+        }
+
+        @keyframes fadeout {
+            from {bottom: 30px; opacity: 1;}
+            to {bottom: 0; opacity: 0;}
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-card">
+        <div class="logo-container">
+            <div class="company-name">Россильбер</div>
+        </div>
+
+        <h2>Калькулятор НДС</h2>
+
+        <div class="form-group">
+            <label for="amount">Сумма (₽):</label>
+            <input type="number" id="amount" placeholder="0.00" step="0.01" min="0" oninput="calculate()">
+        </div>
+
+        <div class="form-group">
+            <label for="rate">Ставка НДС (%):</label>
+            <input type="number" id="rate" value="20" step="0.1" min="0" oninput="calculate()">
+        </div>
+
+        <div class="radio-group">
+            <label class="radio-option">
+                <input type="radio" name="operation" value="extract" checked onchange="calculate()">
+                Выделить НДС (сумма уже с налогом)
+            </label>
+            <label class="radio-option">
+                <input type="radio" name="operation" value="add" onchange="calculate()">
+                Начислить НДС (сумма без налога)
+            </label>
+        </div>
+
+        <div class="results" id="results-container">
+            <div class="result-row">
+                <span>Сумма без НДС:</span>
+                <span id="res-net">0.00 ₽</span>
+            </div>
+            <div class="result-row">
+                <span>Сумма НДС:</span>
+                <span id="res-vat">0.00 ₽</span>
+            </div>
+            <div class="result-row total">
+                <span>Сумма с НДС:</span>
+                <span id="res-gross">0.00 ₽</span>
+            </div>
+            
+            <div class="words-result" id="res-words">
+                Ноль рублей 00 копеек
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-secondary" onclick="clearForm()">Очистить</button>
+            <button class="btn" onclick="copyResults()">Скопировать</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Данные скопированы!</div>
+
+    <script>
+        function numberToWords(amount) {
+            if (isNaN(amount) || amount === 0) return 'Ноль рублей 00 копеек';
+
+            const words = [
+                ['', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять', 'десять', 'одиннадцать', 'двенадцать', 'тринадцать', 'четырнадцать', 'пятнадцать', 'шестнадцать', 'семнадцать', 'восемнадцать', 'девятнадцать'],
+                ['', '', 'двадцать', 'тридцать', 'сорок', 'пятьдесят', 'шестьдесят', 'семьдесят', 'восемьдесят', 'девяносто'],
+                ['', 'сто', 'двести', 'триста', 'четыреста', 'пятьсот', 'шестьсот', 'семьсот', 'восемьсот', 'девятьсот']
+            ];
+
+            const declensions = [
+                ['рубль', 'рубля', 'рублей'],
+                ['тысяча', 'тысячи', 'тысяч'],
+                ['миллион', 'миллиона', 'миллионов'],
+                ['миллиард', 'миллиарда', 'миллиардов']
+            ];
+
+            function getDeclension(n, forms) {
+                let n100 = Math.abs(n) % 100;
+                let n10 = n100 % 10;
+                if (n100 > 10 && n100 < 20) return forms[2];
+                if (n10 > 1 && n10 < 5) return forms[1];
+                if (n10 === 1) return forms[0];
+                return forms[2];
+            }
+
+            let rubles = Math.floor(amount);
+            let kopecks = Math.round((amount - rubles) * 100);
+            let kopecksStr = kopecks < 10 ? '0' + kopecks : kopecks.toString();
+
+            if (rubles === 0) {
+                return `Ноль рублей ${kopecksStr} ${getDeclension(kopecks, ['копейка', 'копейки', 'копеек'])}`;
+            }
+
+            let str = '';
+            let parts = [];
+            let tempRubles = rubles;
+            
+            while (tempRubles > 0) {
+                parts.push(tempRubles % 1000);
+                tempRubles = Math.floor(tempRubles / 1000);
+            }
+
+            for (let i = parts.length - 1; i >= 0; i--) {
+                let p = parts[i];
+                if (p === 0) continue;
+
+                let h = Math.floor(p / 100);
+                let t = Math.floor((p % 100) / 10);
+                let o = p % 10;
+
+                if (h > 0) str += words[2][h] + ' ';
+
+                if (t === 1) {
+                    str += words[0][p % 100] + ' ';
+                } else {
+                    if (t > 1) str += words[1][t] + ' ';
+                    if (o > 0) {
+                        if (i === 1 && o === 1) str += 'одна ';
+                        else if (i === 1 && o === 2) str += 'две ';
+                        else str += words[0][o] + ' ';
+                    }
+                }
+
+                if (i > 0) {
+                    str += getDeclension(p, declensions[i]) + ' ';
+                }
+            }
+
+            str = str.trim();
+            str = str.charAt(0).toUpperCase() + str.slice(1);
+            str += ' ' + getDeclension(rubles, declensions[0]);
+            str += ` ${kopecksStr} ${getDeclension(kopecks, ['копейка', 'копейки', 'копеек'])}`;
+
+            return str;
+        }
+
+        function formatCurrency(value) {
+            return value.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽';
+        }
+
+        function calculate() {
+            const amountInput = document.getElementById('amount').value;
+            const amount = parseFloat(amountInput) || 0;
+            
+            const rateInput = document.getElementById('rate').value;
+            const rate = parseFloat(rateInput) || 0;
+            
+            const operation = document.querySelector('input[name="operation"]:checked').value;
+
+            let net, vat, gross;
+
+            if (operation === 'extract') {
+                gross = amount;
+                net = gross / (1 + rate / 100);
+                vat = gross - net;
+            } else {
+                net = amount;
+                vat = net * (rate / 100);
+                gross = net + vat;
+            }
+
+            document.getElementById('res-net').innerText = formatCurrency(net);
+            document.getElementById('res-vat').innerText = formatCurrency(vat);
+            document.getElementById('res-gross').innerText = formatCurrency(gross);
+            
+            document.getElementById('res-words').innerText = numberToWords(gross);
+        }
+
+        function clearForm() {
+            document.getElementById('amount').value = '';
+            document.getElementById('rate').value = '20';
+            document.querySelector('input[name="operation"][value="extract"]').checked = true;
+            calculate();
+        }
+
+        function copyResults() {
+            const net = document.getElementById('res-net').innerText;
+            const vat = document.getElementById('res-vat').innerText;
+            const gross = document.getElementById('res-gross').innerText;
+            const rate = document.getElementById('rate').value || 0;
+            const words = document.getElementById('res-words').innerText;
+            
+            const textToCopy = `Ставка НДС: ${rate}%\nСумма без НДС: ${net}\nСумма НДС: ${vat}\nСумма с НДС: ${gross}\n(${words})`;
+
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                const toast = document.getElementById("toast");
+                toast.className = "toast show";
+                setTimeout(function(){ toast.className = toast.className.replace("toast show", "toast"); }, 3000);
+            }).catch(err => {
+                console.error('Ошибка при копировании: ', err);
+            });
+        }
+
+        calculate();
+    </script>
+</body>
+</html>
